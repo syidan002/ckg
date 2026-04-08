@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CKG Pakis</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+
+<style>
+body{
+font-family:sans-serif;
+background:#0f172a;
+color:white;
+padding:20px;
+}
+.center{
+display:flex;
+justify-content:center;
+align-items:center;
+height:80vh;
+flex-direction:column;
+}
+.drop{
+border:2px dashed #38bdf8;
+padding:40px;
+border-radius:15px;
+text-align:center;
+cursor:pointer;
+width:100%;
+max-width:400px;
+}
+.drop.active{background:#1e293b;}
+button{
+margin-top:15px;
+padding:10px 20px;
+border:none;
+background:#3b82f6;
+color:white;
+border-radius:8px;
+cursor:pointer;
+}
+.hidden{display:none;}
+.card{
+background:#1e293b;
+padding:15px;
+border-radius:10px;
+margin-bottom:10px;
+}
+.grid{display:flex;gap:10px;}
+.box{
+flex:1;
+text-align:center;
+background:#334155;
+padding:10px;
+border-radius:8px;
+}
+table{
+width:100%;
+margin-top:10px;
+font-size:12px;
+}
+td{
+padding:5px;
+border-bottom:1px solid #555;
+}
+</style>
+</head>
+
+<body>
+
+<div id="uploadPage" class="center">
+<h2>📂 Upload Data Excel</h2>
+
+<div class="drop" id="dropArea">
+Drag & Drop File Excel di sini<br>atau klik
+<input type="file" id="fileInput" multiple hidden>
+</div>
+
+<div id="fileList"></div>
+
+<button onclick="generate()">Generate Data</button>
+</div>
+
+<div id="dashboard" class="hidden">
+<h2>📊 Dashboard CKG</h2>
+
+<div class="grid">
+<div class="box">Total<br><b id="total">0</b></div>
+<div class="box">Desa<br><b id="desa">0</b></div>
+</div>
+
+<canvas id="chart"></canvas>
+<table id="table"></table>
+</div>
+
+<script>
+let rawData=[];
+
+let drop = document.getElementById("dropArea");
+drop.onclick = () => fileInput.click();
+
+drop.addEventListener("dragover", e=>{
+e.preventDefault();
+drop.classList.add("active");
+});
+drop.addEventListener("dragleave", ()=>{
+drop.classList.remove("active");
+});
+drop.addEventListener("drop", e=>{
+e.preventDefault();
+drop.classList.remove("active");
+handleFiles(e.dataTransfer.files);
+});
+
+fileInput.addEventListener("change", e=>{
+handleFiles(e.target.files);
+});
+
+function handleFiles(files){
+for(let f of files){
+let reader = new FileReader();
+reader.onload = ev=>{
+let wb = XLSX.read(ev.target.result,{type:'binary'});
+let sheet = wb.Sheets[wb.SheetNames[0]];
+let json = XLSX.utils.sheet_to_json(sheet);
+rawData = rawData.concat(json);
+};
+reader.readAsBinaryString(f);
+}
+document.getElementById("fileList").innerText =
+files.length + " file ditambahkan";
+}
+
+function generate(){
+if(rawData.length==0){
+alert("Upload file dulu!");
+return;
+}
+
+document.getElementById("uploadPage").style.display="none";
+document.getElementById("dashboard").classList.remove("hidden");
+
+let hitung={};
+rawData.forEach(r=>{
+let d=(r.DES||r.Desa||"").toUpperCase();
+if(!d)return;
+hitung[d]=(hitung[d]||0)+1;
+});
+
+let arr=Object.entries(hitung).sort((a,b)=>b[1]-a[1]);
+
+document.getElementById("total").innerText=rawData.length;
+document.getElementById("desa").innerText=arr.length;
+
+let t="";
+arr.forEach(x=>{
+t+=`<tr><td>${x[0]}</td><td>${x[1]}</td></tr>`;
+});
+document.getElementById("table").innerHTML=t;
+
+new Chart(document.getElementById("chart"),{
+type:'bar',
+data:{
+labels:arr.map(x=>x[0]),
+datasets:[{data:arr.map(x=>x[1])}]
+}
+});
+}
+</script>
+
+</body>
+</html>
